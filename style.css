@@ -131,3 +131,5 @@ dialog a { background: var(--ink); border-color: var(--ink); color: #fff; }
   .project .amount { text-align: left; order: 2; padding: 0; }
   .project .spines { height: 52px; }
 }
+
+.play { display: inline-flex; align-items: center; min-height: 48px; margin-top: 1rem; padding: 0 1.25rem; border-radius: 6px; background: var(--ink); color: #fff; text-decoration: none; }

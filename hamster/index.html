@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; worker-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; media-src blob:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<title>Hamster face detection</title>
+<link rel="icon" href="Happy.png">
+<link rel="stylesheet" href="hamster.css">
+</head>
+<body>
+<header>
+  <h1>Which hamster are you?</h1>
+  <a href="../">Back to the archive</a>
+</header>
+<main>
+  <section class="you">
+    <div class="view" id="view">
+      <video id="camera" autoplay playsinline muted hidden></video>
+      <canvas id="photo" hidden></canvas>
+      <div id="box" hidden></div>
+      <div id="start">
+        <button type="button" id="turn-on">Turn on the camera</button>
+        <label class="pick">Use a photo<input type="file" id="file" accept="image/*"></label>
+      </div>
+    </div>
+    <p id="status" role="status">Pull a face and the hamster copies you. The video stays on this device.</p>
+    <div class="controls" id="controls" hidden>
+      <button type="button" id="turn-off">Stop</button>
+    </div>
+  </section>
+  <section class="hamster" aria-live="polite">
+    <div class="view"><img id="match" src="Neutral.png" alt="Neutral hamster"></div>
+    <p id="emotion">Neutral</p>
+  </section>
+  <section class="scores" aria-label="Emotion scores" id="scores"></section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

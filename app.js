@@ -17,6 +17,7 @@
     "code":           ["Code", "#1f6f94", "#ffffff"],
     "playable-builds": ["Playable builds", "#ffffff", "#16212b"],
     "fl-studio-projects": ["FL Studio projects", "#f09bb8", "#16212b"],
+    "raw-photos":     ["Raw photos", "#8c1c4a", "#ffffff"],
     "fonts":          ["Fonts", "#f09bb8", "#16212b"],
     "unity-package":  ["Unity packages", "#3a4a57", "#ffffff"],
     "windows-build":  ["Playable builds", "#ffffff", "#16212b"],
@@ -212,9 +213,11 @@
 
     const title = el("h2", { textContent: project.title });
     if (project.titleFont) title.style.fontFamily = `"${project.titleFont}", "National Park", sans-serif`;
+    const about = el("div", { className: "about" }, el("p", { textContent: project.description }));
+    // Prototypes that run in the browser live in a folder next to this page.
+    if (/^[a-z-]+\/$/.test(project.play || "")) about.append(el("a", { className: "play", href: project.play, textContent: "Play in the browser" }));
     const intro = el("div", { className: "intro" },
-      el("div", {}, title, el("p", { className: "context", textContent: project.context })),
-      el("p", { className: "about", textContent: project.description }));
+      el("div", {}, title, el("p", { className: "context", textContent: project.context })), about);
 
     const groups = project.groups.map(group => {
       const pictures = group.items.every(i => i.kind === "image");
