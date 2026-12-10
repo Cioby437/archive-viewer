@@ -58,11 +58,13 @@
 
   /* Viewer: always opens the original file, and keeps it in memory only while it's on screen */
   const viewer = $("viewer"), stage = $("stage"), download = $("download");
-  let list = [], at = 0, running = null, current = null;
+  let list = [], at = 0, running = null, current = null, removeModel = null;
 
   function clear() {
     running?.abort();
     running = null;
+    removeModel?.();
+    removeModel = null;
     if (current) URL.revokeObjectURL(current.url);
     current = null;
     stage.replaceChildren();
@@ -106,13 +108,24 @@
     try {
       const { blob, name } = await fetchOriginal(entry, control, line);
       if (control.signal.aborted) return null;
-      current = { url: URL.createObjectURL(blob), name };
+      current = { url: URL.createObjectURL(blob), name, blob };
       return current;
     } catch (error) {
       if (!control.signal.aborted) { control.abort(); line.textContent = explain(error); }
       return null;
     } finally {
       if (running === control) { running = null; download.disabled = false; }
+    }
+  }
+  async function showFbx(entry) {
+    const file = await load(entry);
+    if (!file) return;
+    try {
+      const [{ showModel }, data] = await Promise.all([import("./model.js"), file.blob.arrayBuffer()]);
+      if (current === file) removeModel = showModel(stage, data, entry.item.name, entry.turn?.[entry.item.file]);
+    } catch (error) {
+      console.error(error);
+      if (current === file) note("This model couldn't be shown here. Download it to open it in a 3D program.");
     }
   }
   async function show(index) {
@@ -129,6 +142,7 @@
     stage.scrollTop = 0;
     if (item.kind === "text") return stage.replaceChildren(el("pre", { textContent: item.text.trim(), tabIndex: 0 }));
     if (item.kind === "folder") return note(`This is ${item.count} files that belong together. Download them as one ZIP and unzip it to run the app.`);
+    if (/\.fbx$/i.test(item.file)) return showFbx(entry);
     if (item.kind === "file") return note("There's no preview for this kind of file. Download it to open it.");
     const file = await load(entry);
     if (!file) return;
@@ -179,7 +193,7 @@
 
   function entries(project, repo) {
     project.groups.sort((a, b) => rank(a.type) - rank(b.type));
-    return project.groups.flatMap(g => g.items.map(item => ({ item, key: g.type, repo })));
+    return project.groups.flatMap(g => g.items.map(item => ({ item, key: g.type, repo, turn: project.turn })));
   }
 
   /* One spine per item. Without onOpen it's a small picture of the project for the home page. */
