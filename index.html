@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; media-src blob:; connect-src https://api.github.com; base-uri 'none'; form-action 'none'">
+<title>Archive</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%235a189a' d='M2 3h3v10H2z'/%3E%3Cpath fill='%23f2bd3d' d='M6 1h4v12H6z'/%3E%3Cpath fill='%2317785a' d='M11 5h3v8h-3z'/%3E%3Cpath fill='%2316212b' d='M1 13h14v2H1z'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Toma's archive</h1>
+  <nav id="categories" aria-label="Projects"></nav>
+</header>
+
+<form id="unlock" hidden>
+  <h2>Open the archive</h2>
+  <p>The files are in private GitHub repositories. Paste a read-only GitHub key to see them.</p>
+  <label for="key">GitHub key</label>
+  <input id="key" name="password" type="password" autocomplete="current-password" spellcheck="false" required>
+  <label class="check"><input id="remember" type="checkbox"> Remember the key on this device</label>
+  <button type="submit">Open</button>
+  <p id="message" role="alert"></p>
+</form>
+
+<p id="loading" role="status" hidden>Opening the archive…</p>
+<main id="main"></main>
+<footer id="footer" hidden><span id="total"></span> <button type="button" id="forget">Forget the key</button></footer>
+
+<dialog id="viewer" aria-labelledby="viewer-title">
+  <div class="viewer-bar">
+    <h2 id="viewer-title"></h2>
+    <button type="button" id="close">Close</button>
+  </div>
+  <div id="stage"></div>
+  <div class="viewer-foot">
+    <p id="details"></p>
+    <div class="viewer-actions">
+      <button type="button" id="prev">Previous</button>
+      <button type="button" id="next">Next</button>
+      <button type="button" id="download">Download</button>
+    </div>
+  </div>
+</dialog>
+<script src="github.js"></script>
+<script src="zip.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
