@@ -39,7 +39,7 @@ const GitHub = (() => {
       store("sessionStorage", "removeItem");
     },
 
-    /* Every private repository the key can read that has an archive index. */
+    /* Every private repository the key can see, with its archive index if it has one. */
     async archives() {
       const repos = [];
       for (let page = 1; ; page++) {
@@ -47,16 +47,15 @@ const GitHub = (() => {
         repos.push(...batch.filter(r => r.private));
         if (batch.length < 100) break;
       }
-      const found = await Promise.all(repos.map(async repo => {
+      return Promise.all(repos.map(async repo => {
         try {
           const index = await (await request(`/repos/${repo.full_name}/contents/site/index.json`, { raw: true })).json();
           return { repo: repo.full_name, branch: repo.default_branch, categories: index.categories };
         } catch (error) {
-          if (error.status === 404 || error.status === 403) return null;
+          if (error.status === 404 || error.status === 403) return { repo: repo.full_name, status: error.status };
           throw error;
         }
       }));
-      return found.filter(Boolean);
     },
 
     /* The original bytes of one file. */

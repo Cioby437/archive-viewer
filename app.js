@@ -12,6 +12,10 @@
     "sound-effects":  ["Sound effects", "#f2bd3d", "#16212b"],
     "voice-recordings": ["Voice recordings", "#c8421f", "#ffffff"],
     "presentations":  ["Presentations", "#5a189a", "#ffffff"],
+    "zip-files":      ["ZIP files", "#3a4a57", "#ffffff"],
+    "project-files":  ["Project files", "#f09bb8", "#16212b"],
+    "code":           ["Code", "#1f6f94", "#ffffff"],
+    "playable-builds": ["Playable builds", "#ffffff", "#16212b"],
     "fl-studio-projects": ["FL Studio projects", "#f09bb8", "#16212b"],
     "fonts":          ["Fonts", "#f09bb8", "#16212b"],
     "unity-package":  ["Unity packages", "#3a4a57", "#ffffff"],
@@ -34,10 +38,12 @@
   function size(bytes) {
     if (bytes < 1000) return `${bytes} bytes`;
     if (bytes < 1e6) return `${Math.round(bytes / 1e3)} KB`;
+    if (bytes >= 1e9) return `${(bytes / 1e9).toFixed(1)} GB`;
     return `${(bytes / 1e6).toFixed(bytes < 1e7 ? 1 : 0)} MB`;
   }
   const MIME = {
     png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp", gif: "image/gif",
+    avif: "image/avif", jfif: "image/jpeg", jpg_large: "image/jpeg",
     mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg", m4a: "audio/mp4", flac: "audio/flac",
     mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime",
   };
@@ -69,7 +75,14 @@
     const say = got => { line.textContent = `Loading the original: ${size(got)} of ${size(item.size)}`; };
     say(0);
     if (item.kind !== "folder") {
-      const parts = await GitHub.file(repo, item.id, { signal: control.signal, progress: say });
+      // Files over GitHub's size limit are stored in pieces, so join them in order.
+      const parts = [];
+      let before = 0;
+      for (const id of item.parts || [item.id]) {
+        const piece = await GitHub.file(repo, id, { signal: control.signal, progress: got => say(before + got) });
+        before += piece.reduce((sum, p) => sum + p.length, 0);
+        parts.push(...piece);
+      }
       return { blob: new Blob(parts, { type: mime(item.file) }), name: item.file };
     }
     const files = new Array(item.files.length), seen = new Array(item.files.length).fill(0);
@@ -163,23 +176,39 @@
   const ORDER = Object.keys(TYPES);
   const rank = key => ORDER.includes(key) ? ORDER.indexOf(key) : ORDER.length;
 
-  function buildProject(project, repo) {
+  function entries(project, repo) {
     project.groups.sort((a, b) => rank(a.type) - rank(b.type));
-    const all = project.groups.flatMap(g => g.items.map(item => ({ item, key: g.type, repo })));
-    const section = el("section", { id: project.id });
+    return project.groups.flatMap(g => g.items.map(item => ({ item, key: g.type, repo })));
+  }
 
-    const logs = all.map(({ item }) => Math.log10(item.size));
+  /* One spine per item. Without onOpen it's a small picture of the project for the home page. */
+  function buildShelf(all, onOpen) {
+    const logs = all.map(({ item }) => Math.log10(Math.max(item.size, 1)));
     const low = Math.min(...logs), span = Math.max(...logs) - low || 1;
+    const dense = !onOpen || all.length > 60;
     const spines = all.map(({ item, key }, i) => {
-      const spine = paint(el("button", { type: "button", className: "spine", textContent: item.name, title: `${item.name}, ${size(item.size)}` }), key);
+      const spine = paint(el(onOpen ? "button" : "span", { className: "spine" }), key);
       spine.style.height = `${42 + 58 * (logs[i] - low) / span}%`;
-      if (all.length > 60) { spine.textContent = ""; spine.setAttribute("aria-label", item.name); }
       if (i && all[i - 1].key !== key) spine.classList.add("gap");
-      spine.dataset.type = key;
-      spine.onclick = () => open(all, item);
+      if (onOpen) {
+        spine.type = "button";
+        spine.title = `${item.name}, ${size(item.size)}`;
+        if (dense) spine.setAttribute("aria-label", item.name); else spine.textContent = item.name;
+        spine.dataset.type = key;
+        spine.onclick = () => onOpen(item);
+      }
       return spine;
     });
-    const shelf = el("div", { className: all.length > 60 ? "shelf dense" : "shelf" }, el("div", { className: "spines" }, ...spines));
+    const shelf = el("div", { className: dense ? "shelf dense" : "shelf" }, el("div", { className: "spines" }, ...spines));
+    if (!onOpen) shelf.setAttribute("aria-hidden", "true");
+    return { shelf, spines };
+  }
+
+  function buildProject(project, repo) {
+    const all = entries(project, repo);
+    const section = el("section", { id: project.id });
+
+    const { shelf, spines } = buildShelf(all, item => open(all, item));
 
     const title = el("h2", { textContent: project.title });
     if (project.titleFont) title.style.fontFamily = `"${project.titleFont}", "National Park", sans-serif`;
@@ -234,22 +263,57 @@
     return section;
   }
 
+  /* Says what a working key can and can't reach when nothing can be shown */
+  function nothingToShow(repos) {
+    if (!repos.length) return "This key works, but it can't see any private repository. Edit it on GitHub: under Repository access, choose Only select repositories and add the ones that hold your files.";
+    const names = list => list.map(r => r.repo.split("/")[1]).join(", ");
+    const refused = repos.filter(r => r.status === 403), empty = repos.filter(r => r.status === 404);
+    const lines = [];
+    if (empty.length) lines.push(`This key can see ${names(empty)}, but there are no archive files there yet.`);
+    if (refused.length) lines.push(`This key isn't allowed to read ${names(refused)}. Set its Contents permission to Read-only.`);
+    if (empty.length) lines.push("If your files are in another repository, edit the key on GitHub and add it.");
+    return lines.join(" ");
+  }
+
   /* Opening and closing the archive */
   const main = $("main"), form = $("unlock");
 
-  function render(archives) {
-    let total = 0;
-    for (const { repo, categories } of archives) {
-      for (const category of categories) {
-        for (const project of category.projects) {
-          $("categories").append(el("a", { href: `#${project.id}`, textContent: project.title }));
-          main.append(buildProject(project, repo));
-          for (const g of project.groups) for (const i of g.items) total += i.size;
-        }
-      }
+  let library = [];
+
+  function buildHome() {
+    const home = el("div", { className: "home" });
+    for (const { category, repo } of library) {
+      const rows = category.projects.map(project => {
+        const all = entries(project, repo), bytes = all.reduce((sum, e) => sum + e.item.size, 0);
+        return el("a", { className: "project", href: `#${project.id}` },
+          el("span", { className: "name" }, el("b", { textContent: project.title }), el("i", { textContent: project.context })),
+          buildShelf(all).shelf,
+          el("span", { className: "amount", textContent: `${all.length} ${all.length === 1 ? "item" : "items"}, ${size(bytes)}` }));
+      });
+      home.append(el("section", {}, el("h2", { textContent: category.title }), ...rows));
     }
+    return home;
+  }
+  /* The address decides the page: #project-id opens a project, nothing opens the home page */
+  function route() {
+    const id = decodeURIComponent(location.hash.slice(1));
+    const shelf = library.find(l => l.category.projects.some(p => p.id === id));
+    const project = shelf?.category.projects.find(p => p.id === id);
+    watcher.disconnect();
+    previews.clear();
+    $("categories").replaceChildren(...(project ? [el("a", { href: "#", textContent: "All projects" })] : []));
+    main.replaceChildren(project ? buildProject(project, shelf.repo) : buildHome());
+    document.title = project ? `${project.title}, archive` : "Archive";
+    scrollTo(0, 0);
+  }
+  function render(archives) {
+    library = archives.flatMap(({ repo, categories }) => categories.map(category => ({ category, repo })));
+    library.sort((a, b) => (a.category.order ?? 99) - (b.category.order ?? 99));
+    const total = library.flatMap(l => l.category.projects).flatMap(p => p.groups).flatMap(g => g.items).reduce((sum, i) => sum + i.size, 0);
     $("total").textContent = `${size(total)} kept so far. On the shelf, taller means a bigger file.`;
     $("footer").hidden = false;
+    addEventListener("hashchange", () => { if (viewer.open) viewer.close(); route(); });
+    route();
   }
   function ask(text = "") {
     $("loading").hidden = true;
@@ -262,13 +326,12 @@
     $("loading").hidden = false;
     GitHub.use(key);
     try {
-      const archives = await GitHub.archives();
-      if (!archives.length) return ask("This key works, but it can't see any archive. Edit the key on GitHub and give it access to your archive repositories.");
+      const repos = await GitHub.archives(), archives = repos.filter(r => r.categories);
+      if (!archives.length) return ask(nothingToShow(repos));
       if (remember !== undefined) GitHub.use(key, remember);
       $("key").value = "";
       $("loading").hidden = true;
       render(archives);
-      if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
     } catch (error) {
       if (error.status === 401) GitHub.forget();
       ask(explain(error));

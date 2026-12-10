@@ -109,3 +109,25 @@ dialog a { background: var(--ink); border-color: var(--ink); color: #fff; }
 #forget:hover { border-color: var(--ink); }
 #download { background: var(--ink); border-color: var(--ink); color: #fff; }
 #download:disabled { opacity: .5; cursor: default; }
+
+/* Home page */
+.home { padding: 1rem var(--edge) 0; }
+.home section + section { margin-top: 4rem; }
+.home h2 { font-size: clamp(1.75rem, 4vw, 2.5rem); line-height: 1.15; margin: 1.5rem 0 1rem; }
+.project { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) 9rem; gap: .5rem 2rem; align-items: end; padding: 1.25rem 0 0; text-decoration: none; }
+.project .name { padding-bottom: .25rem; }
+.project b { display: block; font-size: 1.375rem; line-height: 1.25; }
+.project i, .project .amount { font-style: normal; color: var(--soft); }
+.project .amount { text-align: right; padding-bottom: .25rem; }
+.project:hover b { text-decoration: underline; text-underline-offset: .2em; }
+.project .shelf { margin: 0; padding: 0; overflow: hidden; }
+.project .spines { height: 72px; border-bottom-width: 5px; min-width: 0; }
+.project .spine { flex: 0 1 14px; min-width: 1px; }
+.project .spine.gap { margin-left: 4px; }
+.project .spine:hover { transform: none; }
+@media (max-width: 720px) {
+  .project { grid-template-columns: minmax(0, 1fr); }
+  .project .shelf { order: 3; }
+  .project .amount { text-align: left; order: 2; padding: 0; }
+  .project .spines { height: 52px; }
+}
