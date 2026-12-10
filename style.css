@@ -144,3 +144,8 @@ dialog a { background: var(--ink); border-color: var(--ink); color: #fff; }
 .model-tools button { pointer-events: auto; background: var(--sheet); border-color: var(--sheet); }
 .model-tools button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
 @media (max-width: 600px) { .model { height: calc(100dvh - 17rem); } }
+
+/* PDF, Word and Excel files */
+.document { display: block; width: 100%; height: calc(100dvh - 13rem); min-height: 320px; border: 0; }
+dialog:has(.document) { width: min(1400px, calc(100vw - 2rem)); }
+@media (max-width: 600px) { .document { height: calc(100dvh - 15rem); } }

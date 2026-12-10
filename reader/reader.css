@@ -1,0 +1,56 @@
+@font-face { font-family: "National Park"; src: url(../fonts/NationalPark-Regular.woff) format("woff"); font-display: swap; }
+:root { --ink: #16212b; --line: #b4c7d3; --desk: #a9bfcd; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { display: flex; flex-direction: column; background: var(--desk); color: var(--ink); font: 1rem/1.4 "National Park", "Trebuchet MS", sans-serif; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid #0b63ce; outline-offset: 1px; }
+#page { flex: 1; min-height: 0; position: relative; overflow: auto; }
+#note { margin: 0; padding: 3.5rem 1.5rem; text-align: center; }
+
+#tools { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; padding: .375rem .75rem; background: #fff; border-bottom: 1.5px solid var(--line); }
+#tools button, #tools input { font: inherit; color: inherit; min-height: 40px; border: 1.5px solid var(--line); border-radius: 6px; background: #fff; padding: 0 .75rem; }
+#tools button { cursor: pointer; }
+#tools button:hover { border-color: var(--ink); }
+#tools button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+#tools .step { min-width: 40px; padding: 0; font-size: 1.25rem; line-height: 1; }
+#tools .amount { min-width: 3.25rem; text-align: center; }
+#tools input[type="number"] { width: 4.25rem; padding: 0 .5rem; }
+#tools input[type="search"] { width: 13rem; max-width: 100%; }
+#tools .space { flex: 1; }
+#tools .sheets { display: flex; gap: .375rem; overflow-x: auto; flex: 1 1 12rem; padding: 3px; margin: -3px; }
+#tools .sheets button { flex: none; white-space: nowrap; }
+
+/* PDF */
+#pdf { position: absolute; inset: 0; overflow: auto; }
+.pdfViewer .page { margin: 12px auto; border: 0; }
+
+/* Word */
+.docx-wrapper { background: none !important; padding: 16px !important; min-width: max-content; }
+.docx-wrapper > section.docx { box-shadow: none !important; margin-bottom: 16px !important; }
+
+/* Excel */
+#sheet { background: #fff; min-width: 100%; min-height: 100%; width: max-content; position: relative; }
+#sheet table { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: 0; }
+#sheet th { position: sticky; z-index: 3; background: #e6edf1; color: #465665; font: 12px/18px "National Park", sans-serif; border: 0 solid var(--line); border-width: 0 1px 1px 0; padding: 0; overflow: hidden; }
+#sheet thead th { top: 0; height: 20px; }
+#sheet tbody th { left: 0; }
+#sheet thead th:first-child { left: 0; z-index: 4; }
+#sheet td { padding: 0; border: 0 solid transparent; border-width: 0 1px 1px 0; vertical-align: bottom; overflow: visible; line-height: 1.25; }
+#sheet.grid td { border-color: #dde3e7; }
+#sheet .cell { padding: 0 3px; overflow: hidden; white-space: pre; }
+#sheet .wrap { white-space: pre-wrap; overflow-wrap: break-word; }
+#sheet .turned { writing-mode: vertical-rl; margin: auto; }
+#sheet .up { transform: rotate(180deg); }
+#sheet td a { color: inherit; }
+#sheet .drawing { position: absolute; z-index: 2; overflow: hidden; }
+#sheet .drawing img, #sheet .drawing svg { display: block; width: 100%; height: 100%; }
+#sheet .shape { display: flex; flex-direction: column; justify-content: center; padding: 2px 5px; font-family: Calibri, Carlito, sans-serif; line-height: 1.2; white-space: pre-wrap; }
+#sheet .shape p { margin: 0; }
+#page.excel { background: #fff; }
+#cell { flex: none; display: flex; gap: .75rem; padding: .5rem .875rem; max-height: 8.5rem; overflow: auto; background: #f3f7f9; border-bottom: 1.5px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
+#cell b:empty { display: none; }
+#sheet td.picked { outline: 2px solid #0b63ce; outline-offset: -2px; }
+#cell b { flex: none; }
+#tools .zoom { display: flex; align-items: center; gap: .375rem; }
+@media (max-width: 600px) { #tools .space { display: none; } #tools .sheets { flex-basis: 100%; } #tools input[type="search"] { flex: 1 1 8rem; width: 8rem; } }

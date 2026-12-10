@@ -128,6 +128,35 @@
       if (current === file) note("This model couldn't be shown here. Download it to open it in a 3D program.");
     }
   }
+  /* PDF, Word and Excel files open in a sandboxed page of their own, which can't reach the key or the rest of the archive */
+  const READS = /\.(pdf|docx?|xlsx)$/i;
+  async function showDocument(entry) {
+    const { item, repo } = entry, file = await load(entry);
+    if (!file) return;
+    const line = note("Opening the document…");
+    let kind = READS.exec(item.file)[1].toLowerCase(), blob = file.blob;
+    try {
+      if (kind === "doc" && !item.preview) { line.textContent = "Browsers can't open the old .doc format. Download it to open it in Word."; return; }
+      if (item.preview) {
+        // The few Word files a browser can't draw properly have a PDF copy next to the original.
+        blob = new Blob(await GitHub.file(repo, item.preview, {}));
+        kind = "pdf";
+        $("details").textContent += ". You're reading a PDF copy; Download gives you the original.";
+      }
+      const data = await blob.arrayBuffer();
+      if (current !== file) return;
+      const frame = el("iframe", { className: "document", title: item.name });
+      frame.setAttribute("sandbox", "allow-scripts allow-popups allow-popups-to-escape-sandbox");
+      frame.onload = () => frame.contentWindow?.postMessage({ kind, name: item.name, file: data }, "*");
+      frame.src = "reader/index.html";
+      stage.replaceChildren(frame);
+    } catch (error) {
+      if (current === file) line.textContent = explain(error);
+    }
+  }
+  addEventListener("message", e => {
+    if (e.data === "close" && e.source && e.source === stage.querySelector("iframe")?.contentWindow) viewer.close();
+  });
   async function show(index) {
     clear();
     at = (index + list.length) % list.length;
@@ -143,6 +172,7 @@
     if (item.kind === "text") return stage.replaceChildren(el("pre", { textContent: item.text.trim(), tabIndex: 0 }));
     if (item.kind === "folder") return note(`This is ${item.count} files that belong together. Download them as one ZIP and unzip it to run the app.`);
     if (/\.fbx$/i.test(item.file)) return showFbx(entry);
+    if (READS.test(item.file)) return showDocument(entry);
     if (item.kind === "file") return note("There's no preview for this kind of file. Download it to open it.");
     const file = await load(entry);
     if (!file) return;
@@ -151,11 +181,11 @@
     stage.replaceChildren(body);
   }
   download.onclick = async () => {
-    const before = [...stage.childNodes], entry = list[at];
+    const before = [...stage.childNodes], entry = list[at], had = current;
     const file = current || await load(entry);
     if (!file) return;
     el("a", { href: file.url, download: file.name }).click();
-    if (list[at] === entry && !["image", "audio", "video"].includes(entry.item.kind)) stage.replaceChildren(...before);
+    if (!had && list[at] === entry && !["image", "audio", "video"].includes(entry.item.kind)) stage.replaceChildren(...before);
   };
   function open(items, item) {
     list = items;
