@@ -119,7 +119,7 @@
     const file = await load(entry);
     if (!file) return;
     try {
-      const [{ showModel }, data] = await Promise.all([import("./model.js"), file.blob.arrayBuffer()]);
+      const [{ showModel }, data] = await Promise.all([import("./model.js?v=202612111018"), file.blob.arrayBuffer()]);
       if (current === file) removeModel = showModel(stage, data, entry.item.name, entry.turn?.[entry.item.file]);
     } catch (error) {
       console.error(error);
@@ -146,7 +146,7 @@
       const frame = el("iframe", { className: "document", title: item.name });
       frame.setAttribute("sandbox", "allow-scripts allow-popups allow-popups-to-escape-sandbox");
       frame.onload = () => frame.contentWindow?.postMessage({ kind, name: item.name, file: data }, "*");
-      frame.src = "reader/index.html";
+      frame.src = "reader/index.html?v=202612111018";
       stage.replaceChildren(frame);
     } catch (error) {
       if (current === file) line.textContent = explain(error);
@@ -325,7 +325,7 @@
   /* The map behind the page. Without WebGL the page still works, on a plain background. */
   let map = null;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const mapReady = import("./map.js").then(({ startMap }) => {
+  const mapReady = import("./map.js?v=202612111018").then(({ startMap }) => {
     map = startMap($("map"), $("map-labels"), { reduced });
     map.onPick(id => { location.hash = id; });
     frameMap();
