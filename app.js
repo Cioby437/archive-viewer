@@ -1,28 +1,28 @@
 (() => {
   /* Types appear on the page in this order */
   const TYPES = {
-    "images":         ["Images", "#5a189a", "#ffffff"],
-    "documents":      ["Documents", "#7b8d9b", "#16212b"],
-    "design-sources": ["Design files", "#c8421f", "#ffffff"],
-    "3d-models":      ["3D models", "#1f6f94", "#ffffff"],
-    "video":          ["Video", "#8c1c4a", "#ffffff"],
-    "audio":          ["Audio", "#17785a", "#ffffff"],
-    "music":          ["Music", "#17785a", "#ffffff"],
-    "ambience":       ["Ambience", "#1f6f94", "#ffffff"],
-    "sound-effects":  ["Sound effects", "#f2bd3d", "#16212b"],
-    "voice-recordings": ["Voice recordings", "#c8421f", "#ffffff"],
-    "presentations":  ["Presentations", "#5a189a", "#ffffff"],
-    "zip-files":      ["ZIP files", "#3a4a57", "#ffffff"],
-    "project-files":  ["Project files", "#f09bb8", "#16212b"],
-    "code":           ["Code", "#1f6f94", "#ffffff"],
-    "playable-builds": ["Playable builds", "#ffffff", "#16212b"],
-    "fl-studio-projects": ["FL Studio projects", "#f09bb8", "#16212b"],
-    "raw-photos":     ["Raw photos", "#8c1c4a", "#ffffff"],
-    "fonts":          ["Fonts", "#f09bb8", "#16212b"],
-    "unity-package":  ["Unity packages", "#3a4a57", "#ffffff"],
-    "windows-build":  ["Playable builds", "#ffffff", "#16212b"],
+    "images":         ["Images", "#6fd3ff"],
+    "documents":      ["Documents", "#d5e2ea"],
+    "design-sources": ["Design files", "#f4b543"],
+    "3d-models":      ["3D models", "#58e0c2"],
+    "video":          ["Video", "#ff7a59"],
+    "audio":          ["Audio", "#8aa8ff"],
+    "music":          ["Music", "#8aa8ff"],
+    "ambience":       ["Ambience", "#58e0c2"],
+    "sound-effects":  ["Sound effects", "#f4b543"],
+    "voice-recordings": ["Voice recordings", "#ff7a59"],
+    "presentations":  ["Presentations", "#c59bff"],
+    "zip-files":      ["ZIP files", "#7f95a3"],
+    "project-files":  ["Project files", "#ff9fc4"],
+    "code":           ["Code", "#6fd3ff"],
+    "playable-builds": ["Playable builds", "#ffffff"],
+    "fl-studio-projects": ["FL Studio projects", "#ff9fc4"],
+    "raw-photos":     ["Raw photos", "#ff7a59"],
+    "fonts":          ["Fonts", "#ff9fc4"],
+    "unity-package":  ["Unity packages", "#7f95a3"],
+    "windows-build":  ["Playable builds", "#ffffff"],
   };
-  const type = key => TYPES[key] || [key.replace(/-/g, " ").replace(/^./, c => c.toUpperCase()), "#7b8d9b", "#16212b"];
+  const type = key => TYPES[key] || [key.replace(/-/g, " ").replace(/^./, c => c.toUpperCase()), "#7f95a3"];
   const $ = id => document.getElementById(id);
 
   function el(tag, props = {}, ...children) {
@@ -31,9 +31,7 @@
     return node;
   }
   function paint(node, key) {
-    const [, colour, text] = type(key);
-    node.style.setProperty("--c", colour);
-    node.style.setProperty("--t", text);
+    node.style.setProperty("--c", type(key)[1]);
     return node;
   }
   function size(bytes) {
@@ -162,6 +160,7 @@
     at = (index + list.length) % list.length;
     const entry = list[at], { item, key } = entry;
     paint(viewer, key);
+    $("viewer-type").textContent = `${type(key)[0]}. File ${at + 1} of ${list.length}`;
     $("viewer-title").textContent = item.name;
     const parts = [item.file, size(item.size)];
     if (item.w) parts.push(`${item.w} × ${item.h} px`);
@@ -189,6 +188,7 @@
   };
   function open(items, item) {
     list = items;
+    map?.pause(true);
     viewer.showModal();
     show(items.findIndex(entry => entry.item === item));
   }
@@ -196,7 +196,7 @@
   $("next").onclick = () => show(at + 1);
   $("close").onclick = () => viewer.close();
   viewer.addEventListener("click", e => { if (e.target === viewer) viewer.close(); });
-  viewer.addEventListener("close", clear);
+  viewer.addEventListener("close", () => { clear(); map?.pause(false); });
   viewer.addEventListener("keydown", e => {
     if (e.target.matches("audio, video")) return;
     if (e.key === "ArrowLeft") show(at - 1);
@@ -226,42 +226,38 @@
     return project.groups.flatMap(g => g.items.map(item => ({ item, key: g.type, repo, turn: project.turn })));
   }
 
-  /* One spine per item. Without onOpen it's a small picture of the project for the home page. */
-  function buildShelf(all, onOpen) {
-    const logs = all.map(({ item }) => Math.log10(Math.max(item.size, 1)));
-    const low = Math.min(...logs), span = Math.max(...logs) - low || 1;
-    const dense = !onOpen || all.length > 60;
-    const spines = all.map(({ item, key }, i) => {
-      const spine = paint(el(onOpen ? "button" : "span", { className: "spine" }), key);
-      spine.style.height = `${42 + 58 * (logs[i] - low) / span}%`;
-      if (i && all[i - 1].key !== key) spine.classList.add("gap");
-      if (onOpen) {
-        spine.type = "button";
-        spine.title = `${item.name}, ${size(item.size)}`;
-        if (dense) spine.setAttribute("aria-label", item.name); else spine.textContent = item.name;
-        spine.dataset.type = key;
-        spine.onclick = () => onOpen(item);
-      }
-      return spine;
-    });
-    const shelf = el("div", { className: dense ? "shelf dense" : "shelf" }, el("div", { className: "spines" }, ...spines));
-    if (!onOpen) shelf.setAttribute("aria-hidden", "true");
-    return { shelf, spines };
+  /* A bar split by file type: how much of the project, by size, each kind of file takes up */
+  function cargo(all) {
+    const bytes = new Map();
+    for (const { item, key } of all) bytes.set(key, (bytes.get(key) || 0) + item.size);
+    const total = [...bytes.values()].reduce((a, b) => a + b, 0) || 1, bar = el("span", { className: "cargo" });
+    bar.setAttribute("aria-hidden", "true");
+    for (const [key, b] of bytes) {
+      const part = paint(el("i"), key);
+      part.style.flexGrow = Math.max(b / total, .015);
+      bar.append(part);
+    }
+    return bar;
   }
 
   function buildProject(project, repo) {
     const all = entries(project, repo);
     const section = el("section", { id: project.id });
 
-    const { shelf, spines } = buildShelf(all, item => open(all, item));
+    const logs = all.map(({ item }) => Math.log10(Math.max(item.size, 1)));
+    const low = Math.min(...logs), span = Math.max(...logs) - low || 1;
+    const weight = item => `${Math.round(8 + 92 * (Math.log10(Math.max(item.size, 1)) - low) / span)}%`;
 
     const title = el("h2", { textContent: project.title });
-    if (project.titleFont) title.style.fontFamily = `"${project.titleFont}", "National Park", sans-serif`;
+    if (project.titleFont) title.style.fontFamily = `"${project.titleFont}", "Barlow Condensed", sans-serif`;
     const about = el("div", { className: "about" }, el("p", { textContent: project.description }));
     // Prototypes that run in the browser live in a folder next to this page.
     if (/^[a-z-]+\/$/.test(project.play || "")) about.append(el("a", { className: "play", href: project.play, textContent: "Play in the browser" }));
+    const bytes = all.reduce((sum, e) => sum + e.item.size, 0);
     const intro = el("div", { className: "intro" },
-      el("div", {}, title, el("p", { className: "context", textContent: project.context })), about);
+      el("p", { className: "label", textContent: project.context }), title,
+      el("p", { className: "stats" }, el("span", { textContent: `${all.length} ${all.length === 1 ? "item" : "items"}` }), el("span", { textContent: size(bytes) })),
+      cargo(all), about);
 
     const groups = project.groups.map(group => {
       const pictures = group.items.every(i => i.kind === "image");
@@ -274,8 +270,11 @@
           watcher.observe(img);
           cell.append(el("span", {}, img), el("b", { textContent: item.name }));
         } else {
-          cell.append(el("b", { textContent: item.name }), el("i", { className: "where", textContent: item.group || "" }), el("i", { textContent: size(item.size) }));
+          const load = el("span", { className: "weight" });
+          load.style.setProperty("--w", weight(item));
+          cell.append(el("b", { textContent: item.name }), el("i", { className: "where", textContent: item.group || "" }), el("i", { className: "size", textContent: size(item.size) }), load);
         }
+        paint(cell, group.type);
         cell.onclick = () => open(all, item);
         return cell;
       });
@@ -294,7 +293,6 @@
     const choose = (key, pressed) => {
       for (const b of filters.children) b.setAttribute("aria-pressed", b === pressed);
       for (const g of groups) g.hidden = key !== null && g.dataset.type !== key;
-      for (const s of spines) s.classList.toggle("dim", key !== null && s.dataset.type !== key);
     };
     const option = (key, label) => {
       const button = el("button", { type: "button", textContent: label });
@@ -306,7 +304,9 @@
     filters.append(option(null, `Everything (${all.length})`),
       ...project.groups.map(g => option(g.type, `${type(g.type)[0]} (${g.items.length})`)));
 
-    section.append(shelf, intro, filters, ...groups);
+    const back = el("a", { className: "back", href: "#", textContent: "All projects" });
+    section.className = "panel project-page";
+    section.append(back, intro, filters, ...groups);
     return section;
   }
 
@@ -322,22 +322,42 @@
     return lines.join(" ");
   }
 
+  /* The map behind the page. Without WebGL the page still works, on a plain background. */
+  let map = null;
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const mapReady = import("./map.js").then(({ startMap }) => {
+    map = startMap($("map"), $("map-labels"), { reduced });
+    map.onPick(id => { location.hash = id; });
+    frameMap();
+  }).catch(error => { console.warn(error); document.body.classList.add("no-map"); });
+  /* Keeps the waypoint in view beside the panel, or above it on narrow screens */
+  function frameMap() {
+    if (!map) return;
+    const narrow = innerWidth < 760, panel = main.firstElementChild?.getBoundingClientRect();
+    if (narrow) map.setFrame({ x: .5, y: .3 });
+    else map.setFrame({ x: panel && document.body.classList.contains("open") ? Math.min(.8, (panel.right + innerWidth) / 2 / innerWidth) : .5, y: .55 });
+  }
+  addEventListener("resize", frameMap);
+
   /* Opening and closing the archive */
   const main = $("main"), form = $("unlock");
 
   let library = [];
 
   function buildHome() {
-    const home = el("div", { className: "home" });
+    const home = el("div", { className: "panel home" }, el("p", { className: "label", textContent: "Projects" }), el("h2", { className: "home-title", textContent: "Pick a project" }));
     for (const { category, repo } of library) {
       const rows = category.projects.map(project => {
         const all = entries(project, repo), bytes = all.reduce((sum, e) => sum + e.item.size, 0);
-        return el("a", { className: "project", href: `#${project.id}` },
+        const row = el("a", { className: "project", href: `#${project.id}` },
           el("span", { className: "name" }, el("b", { textContent: project.title }), el("i", { textContent: project.context })),
-          buildShelf(all).shelf,
-          el("span", { className: "amount", textContent: `${all.length} ${all.length === 1 ? "item" : "items"}, ${size(bytes)}` }));
+          el("span", { className: "amount" }, el("span", { textContent: `${all.length} ${all.length === 1 ? "item" : "items"}` }), el("span", { textContent: size(bytes) })),
+          cargo(all));
+        row.onpointerenter = row.onfocus = () => map?.hover(project.id);
+        row.onpointerleave = row.onblur = () => map?.hover(null);
+        return row;
       });
-      home.append(el("section", {}, el("h2", { textContent: category.title }), ...rows));
+      home.append(el("section", {}, el("h3", { textContent: category.title }), ...rows));
     }
     return home;
   }
@@ -348,8 +368,12 @@
     const project = shelf?.category.projects.find(p => p.id === id);
     watcher.disconnect();
     previews.clear();
-    $("categories").replaceChildren(...(project ? [el("a", { href: "#", textContent: "All projects" })] : []));
+    $("categories").replaceChildren(...(project ? [el("span", { className: "where-now", textContent: `${shelf.category.title} / ${project.title}` })] : []));
     main.replaceChildren(project ? buildProject(project, shelf.repo) : buildHome());
+    document.body.classList.toggle("on-project", !!project);
+    map?.hover(null);
+    map?.focus(project?.id || null);
+    frameMap();
     document.title = project ? `${project.title}, archive` : "Archive";
     scrollTo(0, 0);
   }
@@ -357,8 +381,14 @@
     library = archives.flatMap(({ repo, categories }) => categories.map(category => ({ category, repo })));
     library.sort((a, b) => (a.category.order ?? 99) - (b.category.order ?? 99));
     const total = library.flatMap(l => l.category.projects).flatMap(p => p.groups).flatMap(g => g.items).reduce((sum, i) => sum + i.size, 0);
-    $("total").textContent = `${size(total)} kept so far. On the shelf, taller means a bigger file.`;
+    const projects = library.flatMap(l => l.category.projects);
+    $("total").textContent = size(total);
+    $("count").textContent = projects.length;
+    $("items").textContent = projects.flatMap(p => p.groups).reduce((n, g) => n + g.items.length, 0);
+    $("readout").hidden = false;
     $("footer").hidden = false;
+    document.body.classList.add("open");
+    mapReady.then(() => map?.setPoints(library.map(({ category }) => ({ title: category.title, projects: category.projects.map(({ id, title, context }) => ({ id, title, context })) }))));
     addEventListener("hashchange", () => { if (viewer.open) viewer.close(); route(); });
     route();
   }

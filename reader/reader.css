@@ -1,18 +1,20 @@
-@font-face { font-family: "National Park"; src: url(../fonts/NationalPark-Regular.woff) format("woff"); font-display: swap; }
-:root { --ink: #16212b; --line: #b4c7d3; --desk: #a9bfcd; }
+@font-face { font-family: "Share Tech Mono"; src: url(../fonts/ShareTechMono-Regular.woff) format("woff"); font-display: swap; }
+@font-face { font-family: "Barlow Condensed"; src: url(../fonts/BarlowCondensed-Medium.woff) format("woff"); font-display: swap; }
+:root { --ink: #e8f2f7; --line: rgb(127 184 207 / .4); --desk: #070d11; color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
-body { display: flex; flex-direction: column; background: var(--desk); color: var(--ink); font: 1rem/1.4 "National Park", "Trebuchet MS", sans-serif; }
+body { display: flex; flex-direction: column; background: var(--desk); color: var(--ink); font: .9375rem/1.4 "Share Tech Mono", ui-monospace, monospace; }
 [hidden] { display: none !important; }
-:focus-visible { outline: 3px solid #0b63ce; outline-offset: 1px; }
+:focus-visible { outline: 2px solid #f4b543; outline-offset: 1px; }
 #page { flex: 1; min-height: 0; position: relative; overflow: auto; }
 #note { margin: 0; padding: 3.5rem 1.5rem; text-align: center; }
 
-#tools { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; padding: .375rem .75rem; background: #fff; border-bottom: 1.5px solid var(--line); }
-#tools button, #tools input { font: inherit; color: inherit; min-height: 40px; border: 1.5px solid var(--line); border-radius: 6px; background: #fff; padding: 0 .75rem; }
+#tools { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: .375rem; padding: .375rem .75rem; background: #0a1319; border-bottom: 1px solid var(--line); }
+#tools button, #tools input { font: inherit; color: inherit; min-height: 40px; border: 1px solid var(--line); border-radius: 0; background: rgb(111 211 255 / .05); padding: 0 .75rem; }
+#tools button { font: 500 1rem/1 "Barlow Condensed", sans-serif; letter-spacing: .08em; text-transform: uppercase; }
 #tools button { cursor: pointer; }
-#tools button:hover { border-color: var(--ink); }
-#tools button[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+#tools button:hover { border-color: #6fd3ff; }
+#tools button[aria-pressed="true"] { background: #f4b543; border-color: #f4b543; color: #140d00; }
 #tools .step { min-width: 40px; padding: 0; font-size: 1.25rem; line-height: 1; }
 #tools .amount { min-width: 3.25rem; text-align: center; }
 #tools input[type="number"] { width: 4.25rem; padding: 0 .5rem; }
@@ -32,7 +34,7 @@ body { display: flex; flex-direction: column; background: var(--desk); color: va
 /* Excel */
 #sheet { background: #fff; min-width: 100%; min-height: 100%; width: max-content; position: relative; }
 #sheet table { border-collapse: separate; border-spacing: 0; table-layout: fixed; width: 0; }
-#sheet th { position: sticky; z-index: 3; background: #e6edf1; color: #465665; font: 12px/18px "National Park", sans-serif; border: 0 solid var(--line); border-width: 0 1px 1px 0; padding: 0; overflow: hidden; }
+#sheet th { position: sticky; z-index: 3; background: #e6edf1; color: #465665; font: 12px/18px "Share Tech Mono", monospace; border: 0 solid #b4c7d3; border-width: 0 1px 1px 0; padding: 0; overflow: hidden; }
 #sheet thead th { top: 0; height: 20px; }
 #sheet tbody th { left: 0; }
 #sheet thead th:first-child { left: 0; z-index: 4; }
@@ -48,9 +50,11 @@ body { display: flex; flex-direction: column; background: var(--desk); color: va
 #sheet .shape { display: flex; flex-direction: column; justify-content: center; padding: 2px 5px; font-family: Calibri, Carlito, sans-serif; line-height: 1.2; white-space: pre-wrap; }
 #sheet .shape p { margin: 0; }
 #page.excel { background: #fff; }
-#cell { flex: none; display: flex; gap: .75rem; padding: .5rem .875rem; max-height: 8.5rem; overflow: auto; background: #f3f7f9; border-bottom: 1.5px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
+#cell { flex: none; display: flex; gap: .75rem; padding: .5rem .875rem; max-height: 8.5rem; overflow: auto; background: #0d1820; font-family: system-ui, sans-serif; border-bottom: 1.5px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; }
 #cell b:empty { display: none; }
 #sheet td.picked { outline: 2px solid #0b63ce; outline-offset: -2px; }
 #cell b { flex: none; }
 #tools .zoom { display: flex; align-items: center; gap: .375rem; }
 @media (max-width: 600px) { #tools .space { display: none; } #tools .sheets { flex-basis: 100%; } #tools input[type="search"] { flex: 1 1 8rem; width: 8rem; } }
+#sheet { color: #16212b; color-scheme: light; }
+.docx-wrapper > section.docx { color: #000; color-scheme: light; }

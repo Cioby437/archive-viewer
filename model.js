@@ -32,7 +32,7 @@ export function showModel(stage, data, name, turn = 0) {
 
   model.rotation.y += turn * Math.PI / 180;
   const scene = new Scene();
-  scene.background = new Color("#a9bfcd");
+  scene.background = new Color("#070d11");
   scene.add(model, new HemisphereLight("#ffffff", "#7d8f9c", 2.4));
   const bounds = new Box3().setFromObject(model).getBoundingSphere(new Sphere());
   model.position.sub(bounds.center);
